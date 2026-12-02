@@ -1,148 +1,189 @@
-# Bear In Mind
+<p align="center">
+  <img src="docs/icon.png" alt="Bear In Mind icon" width="128">
+</p>
 
-Shared reminders for Android. You and your friends add each other with a friend code. When you create
-a reminder, you can share it with any of them. If you set "Book an eye test, tomorrow 09:00" and share
-it with your girlfriend, both phones go off at 9. If either of you ticks it off, it's done on both phones.
+<h1 align="center">Bear In Mind</h1>
 
-Stack: Kotlin · Jetpack Compose (Material 3) · Firebase Auth + Firestore + Cloud Messaging · WorkManager ·
-AlarmManager · a Cloudflare Worker (TypeScript). **Running cost: £0** (Firebase Spark plan + Cloudflare
-Workers Free).
+<p align="center">Shared reminders for Android. Set a reminder once, and you and your friends all get notified.</p>
+
+---
+
+You and your friends add each other with a friend code. When you create a reminder, you can share it with
+any of them. If you set "Book an eye test, tomorrow 09:00" and share it with your partner, both phones get
+a notification at 9. If either of you ticks it off, it's done on both phones.
+
+## Features
+
+- **Google sign-in**: no passwords to set up.
+- **Friends by code**: everyone gets a 6-character code to share. Requests must be accepted.
+- **Shared reminders**: share with up to 4 friends. Anyone it's shared with can edit it, tick it off or
+  delete it, and everyone sees the change.
+- **On-time notifications**: each phone schedules its own notification, so it still appears at 9 with no
+  signal at 9. Tap **Done** on the notification to tick it off for everyone.
+- **Works offline**: changes made without a connection sync when you're back online.
+- **Free to run**: Firebase Spark plan + Cloudflare Workers Free. No card needed for either.
+
+Built with Kotlin · Jetpack Compose (Material 3) · Firebase Auth, Firestore and Cloud Messaging ·
+WorkManager · AlarmManager · a Cloudflare Worker (TypeScript).
 
 ## How it works
 
 ```
- Your phone                         Firebase (free)                 Her phone
- ──────────                         ───────────────                 ─────────
+ Your phone                         Firebase (free)                 Friend's phone
+ ──────────                         ───────────────                 ──────────────
  1. Save reminder ───────────────►  Firestore: reminders/{id}
  2. "I changed {id}" ──► Cloudflare Worker
                          checks you're a member, then
                          sends a silent "sync" push via FCM ──────► 3. Fetches reminders and
-                                                                       sets an alarm for 09:00
- 4. 09:00 alarm → notification                                      4. 09:00 alarm → notification
+                                                                       schedules a notification
+ 4. 09:00 → notification                                            4. 09:00 → notification
 ```
 
-- **Every phone sets its own alarms** (`AlarmManager` exact alarms). The reminder fires at 9 even with
-  no signal at 9.
+- **Each phone schedules its own notification** using Android's exact timers (`AlarmManager`). Nothing
+  needs to arrive from a server at 9:00. These are normal notifications with your usual sound and
+  vibration, not a ringing alarm.
 - **The push only says "something changed"**. No reminder text goes through Google's push service.
-- **Safety net:** WorkManager syncs every ~15 minutes, and again after a reboot. If the Worker isn't set
-  up or a push gets lost, changes still reach the other phone within about 15 minutes.
-- **Firestore security rules** make sure you can only read reminders you're in, and only share reminders
-  with people who've accepted your friend request.
+- **Safety net:** the app also syncs every ~15 minutes and after a reboot. If the Worker isn't set up or
+  a push gets lost, changes still reach other phones within about 15 minutes.
+- **Firestore security rules** make sure you can only read reminders you're in, and can only share with
+  people who've accepted your friend request.
 
-## Setup
+## Setting up your own copy
 
-You need Android Studio, a Google account and a free Cloudflare account. Allow about 30 minutes.
+Bear In Mind needs its own Firebase project, so if you clone this repo you'll set up your own (free).
+Allow about 30 minutes. You need Android Studio, a Google account and, for instant syncing, a free
+Cloudflare account.
 
-### 1. Create the Firebase project (no card needed)
+### 1. Open the project
 
-1. Go to [console.firebase.google.com](https://console.firebase.google.com) → **Create a project**. Call it
-   anything (e.g. `bear-in-mind`). You can turn Google Analytics off. Stay on the free **Spark** plan.
-2. **Build → Authentication → Get started → Sign-in method → Google → Enable**. Pick a support email
-   and save.
-3. **Build → Firestore Database → Create database**. Choose a location near you (`europe-west2` is
-   London) and **production mode**.
-4. Open the **Rules** tab. Replace everything with the contents of [`firebase/firestore.rules`](firebase/firestore.rules)
-   and click **Publish**.
+1. Clone the repo, then in Android Studio choose **File → Open** and pick the `bear-in-mind` folder.
+2. If Android Studio asks you to **select a Gradle JVM**, choose **JVM 21**. The project's Gradle
+   version (8.11.1) doesn't run on Java 25.
+3. If you're publishing your own version, change `applicationId` in `app/build.gradle.kts` to your own
+   (e.g. `com.yourname.bearinmind`). Leave `namespace` as it is, because it has to match the code's package.
 
-### 2. Register the Android app
+### 2. Get your SHA-1 fingerprint
 
-1. Find your debug key's SHA-1 fingerprint. In Android Studio's terminal, from this folder:
-   ```
-   ./gradlew signingReport
-   ```
-   (Before `google-services.json` exists this fails. Use this instead:
-   `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`.
-   On Windows, the keystore is in `%USERPROFILE%\.android\`.)
-2. In Firebase: **Project settings (⚙) → General → Your apps → Add app → Android**.
-   - Package name: `com.example.bearinmind`
-   - Debug signing certificate SHA-1: the fingerprint from step 1. **Google sign-in won't work without it.**
-3. Download `google-services.json` and put it in the `app/` folder.
+Google sign-in only works if Firebase knows the key your app is signed with. In Android Studio's
+**Terminal**:
 
-> Enable Google sign-in (step 1.2) **before** you download `google-services.json`. If you did it in the
-> other order, download the file again. It needs the web client ID that Google sign-in adds.
+**Windows (PowerShell):**
+```powershell
+keytool -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android
+```
+If `keytool` isn't recognised, use the copy that comes with Android Studio:
+```powershell
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android
+```
 
-### 3. Build and install on both phones
+**macOS / Linux:**
+```bash
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android
+```
 
-1. Open the `BearInMind` folder in Android Studio and let Gradle sync. Studio may offer to upgrade AGP,
-   Kotlin or library versions. Accepting is fine.
-2. Connect a phone with USB debugging on and press **Run**. Do the same for the second phone, or
-   share the APK (**Build → Build App Bundle(s)/APK(s) → Build APK(s)**) and install it on the other phone.
-   Build both installs from the same computer, so they're signed with the same debug key.
-3. On each phone: sign in, allow notifications, then go to **Friends**. One of you shares their code and
-   the other adds it. Accept the request.
+Copy the value on the line starting `SHA1:`. Each computer has its own debug key, so add a fingerprint
+for every computer you build on.
 
-The app now works fully. Changes reach the other phone within about 15 minutes. The Worker makes that
-instant.
+### 3. Create the Firebase project (no card needed)
 
-### 4. Deploy the Cloudflare Worker (instant syncing)
+1. Go to [console.firebase.google.com](https://console.firebase.google.com) → **Create a project**.
+   You can turn Google Analytics off. Stay on the free **Spark** plan.
+2. **Authentication:** open **Authentication** from the sidebar. If you can't find it, replace the end
+   of the console's address with `/authentication`. Click **Get started → Sign-in method → Google →
+   Enable**. Set the public-facing name to **Bear In Mind**, pick a support email, and save.
+3. **Firestore:** open **Firestore Database** (or go to `/firestore`) → **Create database**. Choose a
+   location near you (`europe-west2` is London) and **production mode**.
+4. **Rules:** in Firestore's **Rules** tab, replace everything with the contents of
+   [`firebase/firestore.rules`](firebase/firestore.rules) and click **Publish**.
+
+### 4. Register the Android app
+
+1. **⚙ Project settings → General → Your apps → Add app → Android.**
+   - Package name: your `applicationId` (`com.klakcodes.bearinmind` in this repo).
+   - Debug signing certificate SHA-1: the fingerprint from step 2.
+2. Download **`google-services.json`** and put it in the `app/` folder. It's in `.gitignore`, so it won't
+   be committed.
+
+> **Order matters.** Enable Google sign-in and add the SHA-1 **before** downloading
+> `google-services.json`. If you change either afterwards, download the file again. A correct file has
+> an `oauth_client` entry with `"client_type": 1` and your certificate hash.
+
+### 5. Build and install
+
+1. Let Gradle sync, connect your phone with USB debugging on, and press **Run ▶**.
+2. For a second phone, run it from the same computer, or share the APK
+   (**Build → Build App Bundle(s)/APK(s) → Build APK(s)**).
+3. On each phone: sign in, allow notifications, then open **Friends**. One person shares their code,
+   the other adds it, and the first accepts.
+
+At this point the app works fully. Changes reach other phones within about 15 minutes. The Worker makes
+that instant.
+
+### 6. Deploy the Cloudflare Worker (optional: instant syncing)
 
 1. In Firebase: **Project settings → Service accounts → Generate new private key**. This downloads a JSON
-   file. **Treat it like a password.** It gives full access to your Firebase project. Save it as
-   `worker/service-account.json` for the next steps (git ignores it).
-2. In `worker/wrangler.jsonc`, set `FIREBASE_PROJECT_ID` to your project ID (it's in the JSON file as
-   `project_id`).
+   file. **Treat it like a password and never commit it.** It gives full access to your Firebase project.
+   Save it as `worker/service-account.json`, which `.gitignore` excludes.
+2. In `worker/wrangler.jsonc`, set `FIREBASE_PROJECT_ID` to your project ID (`project_id` in the JSON).
 3. From the `worker/` folder:
-   ```
+   ```bash
    npm install
    npx wrangler login
    npx wrangler deploy
    node -e "process.stdout.write(require('./service-account.json').client_email)" | npx wrangler secret put FIREBASE_CLIENT_EMAIL
    node -e "process.stdout.write(require('./service-account.json').private_key)"  | npx wrangler secret put FIREBASE_PRIVATE_KEY
    ```
-   `deploy` prints your Worker's address, like `https://bear-in-mind-notify.<you>.workers.dev`.
+   `deploy` prints your Worker's address, e.g. `https://bear-in-mind-notify.<you>.workers.dev`.
 4. Delete `service-account.json` now that the secrets are stored in Cloudflare.
-5. Put the Worker address in `gradle.properties`:
+5. Put the address in `gradle.properties`:
    ```
    bearinmind.notifyUrl=https://bear-in-mind-notify.<you>.workers.dev
    ```
-   Then rebuild and reinstall on both phones.
+   Then rebuild and reinstall on every phone.
 
-**Test it:** create a reminder for two minutes from now and share it. The other phone should show it in
-the list within a few seconds, and both phones should go off on time. You can watch requests live with
-`npx wrangler tail`.
+**Test it:** create a reminder for two minutes from now and share it. It should appear on the other
+phone within seconds. Watch requests live with `npx wrangler tail`.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| **"Please select Gradle JVM… incompatible with Gradle JVM version 25"** | Choose **Use JVM 21**. |
+| **You pick a Google account and nothing happens** | Firebase doesn't have your SHA-1. Add it under **Project settings → Your apps → Add fingerprint**, download `google-services.json` again, and rebuild. |
+| **"Developer console is not set up correctly"** | Same as above, or `google-services.json` was downloaded before Google sign-in was enabled. |
+| **"No matching client found for package name"** | `applicationId` in `app/build.gradle.kts` doesn't match the package registered in Firebase. |
+| **Reminders arrive late on Samsung, Xiaomi, OnePlus etc.** | These phones restrict background apps. **Settings → Apps → Bear In Mind → Battery → Unrestricted**. |
+| **The other phone only updates every ~15 minutes** | The Worker isn't set up yet, or `bearinmind.notifyUrl` is empty. Run `npx wrangler tail` while saving a reminder: a `401` means the project ID in `wrangler.jsonc` is wrong, and a `500` usually means the secrets weren't set. |
 
 ## Free tier usage
 
 | Service | Free allowance | What two people use |
 |---|---|---|
-| Firestore | 50K reads, 20K writes a day, 1 GiB storage | A few hundred reads a day |
+| Firestore | 50K reads and 20K writes a day, 1 GiB storage | A few hundred reads a day |
 | Firebase Auth | 50K monthly users | 2 |
-| Cloud Messaging | Free, no limit | A few pushes a day |
-| Cloudflare Workers | 100K requests a day, 10 ms CPU each | A few requests a day |
+| Cloud Messaging | Free | A few pushes a day |
+| Cloudflare Workers | 100K requests a day | A few requests a day |
 
-Neither service has your card details, so neither can charge you. If you somehow went over, requests
-would just fail until the next day.
-
-## Troubleshooting
-
-- **Sign-in fails ("developer console is not set up correctly", or nothing happens):** the SHA-1 in
-  Firebase doesn't match the key the app was built with, or `google-services.json` was downloaded before
-  Google sign-in was enabled.
-- **Reminders arrive late on Samsung, Xiaomi, OnePlus etc.:** these phones restrict background apps.
-  Go to **Settings → Apps → Bear In Mind → Battery** and choose **Unrestricted**.
-- **The other phone only updates every 15 minutes:** check `bearinmind.notifyUrl` is set and rebuild. Then
-  watch `npx wrangler tail` while saving a reminder. A `401` means the project ID in `wrangler.jsonc` is
-  wrong. A `500` usually means the secrets weren't set.
-- **Exact alarms:** Android 13+ grants them to reminder apps automatically. If you've turned them off in
-  settings, reminders still fire but may be a few minutes late.
+Neither service has card details, so neither can charge you. Going over a limit just makes requests
+fail until the next day.
 
 ## Project layout
 
 ```
 app/src/main/java/com/example/bearinmind/
-├── BearInMindApp.kt           Application + hand-rolled dependency container (Graph)
+├── BearInMindApp.kt             Application + hand-rolled dependency container (Graph)
 ├── MainActivity.kt
 ├── data/
-│   ├── Models.kt              Reminder, Profile, Friend
+│   ├── Models.kt                Reminder, Profile, Friend
 │   └── BearInMindRepository.kt  All Firestore/Auth/FCM code + calls to the Worker
 ├── alarms/
-│   ├── ReminderScheduler.kt   Keeps this phone's alarms in line with Firestore
-│   ├── Notifications.kt       Notification channel + reminder notification with a "Done" button
-│   └── Receivers.kt           Alarm fired / "Done" tapped
-├── sync/Sync.kt               WorkManager sync, FCM service, boot receiver
-└── ui/                        Compose screens + MainViewModel
-firebase/firestore.rules       Security rules
-worker/src/index.ts            Cloudflare Worker
+│   ├── ReminderScheduler.kt     Keeps this phone's scheduled notifications in line with Firestore
+│   ├── Notifications.kt         Notification channel + reminder notification with a "Done" button
+│   └── Receivers.kt             Reminder due / "Done" tapped
+├── sync/Sync.kt                 WorkManager sync, FCM service, boot receiver
+└── ui/                          Compose screens + MainViewModel
+firebase/firestore.rules         Security rules
+worker/src/index.ts              Cloudflare Worker
 ```
 
 ### Firestore data
@@ -150,25 +191,29 @@ worker/src/index.ts            Cloudflare Worker
 | Collection | Fields | Who can read |
 |---|---|---|
 | `users/{uid}` | name, email, friendCode, devices {installId: FCM token} | Only that user |
-| `friendCodes/{code}` | uid, name | Anyone signed in (one at a time) |
+| `friendCodes/{code}` | uid, name | Anyone signed in (one code at a time) |
 | `friendships/{uidA_uidB}` | members, requestedBy, status, names | The two people |
 | `reminders/{id}` | title, dueAt, createdBy, createdByName, members, done, deleted | Its members |
 
 ### Design notes
 
-- **Why the Worker and not Firebase Cloud Functions?** Cloud Functions need the paid Blaze plan.
+- **Why a Cloudflare Worker and not Firebase Cloud Functions?** Cloud Functions need the paid Blaze plan.
   The Worker does the same job for free.
-- **Why does deleting only set `deleted: true`?** The Worker reads the reminder to find out whose phones to
-  push to. If the document were gone, it couldn't tell them to cancel the alarm.
-- **Why are members fixed after creation?** If you removed someone, they'd lose access to the reminder
-  before their phone heard about it, and their alarm would still go off.
-- **Missed reminders:** if a phone hears about a reminder up to an hour late (it was off, or offline),
-  it notifies straight away. Anything older is skipped.
+- **Why does deleting only set `deleted: true`?** The Worker reads the reminder to find out whose phones
+  to push to. If the document were gone, it couldn't tell them to cancel the notification.
+- **Why can't you change who a reminder is shared with?** If you removed someone, they'd lose access to
+  the reminder before their phone heard about it, and they'd still be notified.
+- **Missed reminders:** if a phone hears about a reminder up to an hour late (it was off or offline), it
+  notifies straight away. Anything older is skipped.
 
-## Ideas for next steps
+## Roadmap
 
-- Repeating reminders (daily, weekly, yearly birthdays).
-- Snooze button on the notification.
-- A "Sam shared a reminder with you" notification when a new one arrives.
-- Location reminders ("when I get to Tesco").
-- Clean up old done reminders automatically.
+- [ ] Repeating reminders (daily, weekly, yearly birthdays)
+- [ ] Snooze button on the notification
+- [ ] A "Sam shared a reminder with you" notification when a new one arrives
+- [ ] Location reminders ("when I get to Tesco")
+- [ ] Clean up old done reminders automatically
+
+## License
+
+[MIT](LICENSE) © 2026 KlakCodes
