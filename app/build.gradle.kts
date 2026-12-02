@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "0.1.0-alpha"
 
         val notifyUrl = (project.findProperty("bearinmind.notifyUrl") as String?)?.trim().orEmpty()
         buildConfigField("String", "NOTIFY_URL", "\"$notifyUrl\"")
