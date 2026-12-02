@@ -1,0 +1,99 @@
+rules_version = '2';
+
+// Security rules for Bear In Mind. Paste these into Firebase console → Firestore → Rules → Publish.
+// The Cloudflare Worker uses a service account, which bypasses these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function pairId(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+
+    // You can share a reminder with yourself or with an accepted friend.
+    function canShareWith(other) {
+      let path = /databases/$(database)/documents/friendships/$(pairId(me(), other));
+      return other == me() || (exists(path) && get(path).data.status == 'accepted');
+    }
+
+    // Up to 5 people per reminder (you plus 4 friends).
+    function validMembers(m) {
+      return m is list && m.size() >= 1 && m.size() <= 5 && me() in m
+        && canShareWith(m[0])
+        && (m.size() < 2 || canShareWith(m[1]))
+        && (m.size() < 3 || canShareWith(m[2]))
+        && (m.size() < 4 || canShareWith(m[3]))
+        && (m.size() < 5 || canShareWith(m[4]));
+    }
+
+    // Private profile: name, friend code, push tokens. Only you can see or change it.
+    match /users/{uid} {
+      allow read, write: if signedIn() && me() == uid;
+    }
+
+    // Friend code lookup. Anyone signed in can look up one code (not list them all).
+    match /friendCodes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.uid == me()
+        && request.resource.data.keys().hasOnly(['uid', 'name']);
+    }
+
+    // One document per pair of people, ID "<smaller uid>_<larger uid>".
+    match /friendships/{pair} {
+      allow get: if signedIn() && (resource == null || me() in resource.data.members);
+      allow list: if signedIn() && me() in resource.data.members;
+
+      allow create: if signedIn()
+        && request.resource.data.requestedBy == me()
+        && request.resource.data.status == 'pending'
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && me() in request.resource.data.members
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && pair == request.resource.data.members[0] + '_' + request.resource.data.members[1];
+
+      // Only the person who was asked can accept.
+      allow update: if signedIn()
+        && me() in resource.data.members
+        && me() != resource.data.requestedBy
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+
+      // Decline, cancel or unfriend.
+      allow delete: if signedIn() && me() in resource.data.members;
+    }
+
+    match /reminders/{id} {
+      allow read: if signedIn() && me() in resource.data.members;
+
+      allow create: if signedIn()
+        && request.resource.data.createdBy == me()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.dueAt is timestamp
+        && validMembers(request.resource.data.members);
+
+      // Any member can edit, tick off or delete it, but not change who it's shared with.
+      allow update: if signedIn()
+        && me() in resource.data.members
+        && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['members', 'createdBy', 'createdByName'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.dueAt is timestamp;
+
+      allow delete: if signedIn() && me() in resource.data.members;
+    }
+  }
+}

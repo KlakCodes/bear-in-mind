@@ -1,0 +1,15 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.kotlin/
+
+# Firebase config and keys - keep these out of git
+app/google-services.json
+service-account*.json
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars

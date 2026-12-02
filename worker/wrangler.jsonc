@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bear-in-mind-notify",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "vars": {
+    // Your Firebase project ID (Firebase console → Project settings → General).
+    "FIREBASE_PROJECT_ID": "your-firebase-project-id"
+  }
+  // Secrets (set with `npx wrangler secret put`, never put them in this file):
+  //   FIREBASE_CLIENT_EMAIL
+  //   FIREBASE_PRIVATE_KEY
+}
