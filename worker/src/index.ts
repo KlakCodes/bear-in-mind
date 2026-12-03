@@ -93,14 +93,15 @@ async function getAccessToken(env: Env): Promise<string> {
   if (cachedAccessToken && cachedAccessToken.expiresAt - 60 > now) return cachedAccessToken.value;
 
   // Secrets pasted from the JSON file sometimes keep literal "\n"s instead of line breaks.
-  const pem = env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n");
+  const pem = env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, "\n").trim();
+  const clientEmail = env.FIREBASE_CLIENT_EMAIL.trim();
   const key = await importPKCS8(pem, "RS256");
   const assertion = await new SignJWT({
     scope: "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging",
   })
     .setProtectedHeader({ alg: "RS256", typ: "JWT" })
-    .setIssuer(env.FIREBASE_CLIENT_EMAIL)
-    .setSubject(env.FIREBASE_CLIENT_EMAIL)
+    .setIssuer(clientEmail)
+    .setSubject(clientEmail)
     .setAudience("https://oauth2.googleapis.com/token")
     .setIssuedAt(now)
     .setExpirationTime(now + 3600)

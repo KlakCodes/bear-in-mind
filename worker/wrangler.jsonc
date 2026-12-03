@@ -6,7 +6,7 @@
   "observability": { "enabled": true },
   "vars": {
     // Your Firebase project ID (Firebase console → Project settings → General).
-    "FIREBASE_PROJECT_ID": "your-firebase-project-id"
+    "FIREBASE_PROJECT_ID": "bear-in-mind-5920c"
   }
   // Secrets (set with `npx wrangler secret put`, never put them in this file):
   //   FIREBASE_CLIENT_EMAIL
