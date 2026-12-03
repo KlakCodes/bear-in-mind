@@ -12,6 +12,13 @@ You and your friends add each other with a friend code. When you create a remind
 any of them. If you set "Book an eye test, tomorrow 09:00" and share it with your partner, both phones get
 a notification at 9. If either of you ticks it off, it's done on both phones.
 
+## Install
+
+Download the latest APK from [Releases](https://github.com/KlakCodes/bear-in-mind/releases) on your phone
+and open it (Android 8.0 or newer). New versions install over the old one, and you stay signed in.
+
+The current version is **0.3.0 (alpha)**, which brings the Material 3 Expressive redesign.
+
 ## Features
 
 - **Google sign-in**: no passwords to set up.
@@ -23,8 +30,19 @@ a notification at 9. If either of you ticks it off, it's done on both phones.
 - **Works offline**: changes made without a connection sync when you're back online.
 - **Free to run**: Firebase Spark plan + Cloudflare Workers Free. No card needed for either.
 
-Built with Kotlin · Jetpack Compose (Material 3) · Firebase Auth, Firestore and Cloud Messaging ·
-WorkManager · AlarmManager · a Cloudflare Worker (TypeScript).
+### The app
+
+- **Reminders**: a "Next up" card for your next reminder (tick it off right there), then Overdue, Today
+  and Coming up sections.
+- **New reminder**: quick picks (In 1 hour, Tonight 19:00, Tomorrow 09:00, Sat 10:00), big date and time
+  cards, and friend tiles to choose who to share with.
+- **Friends**: your code with Share and Copy, add a friend by their code, accept or decline requests, and
+  see how many reminders you share with each friend.
+- **Settings**: the Bear In Mind colours (brown, honey and green, from the icon) or your wallpaper colours
+  on Android 12+, and light, dark or system appearance.
+
+Built with Kotlin · Jetpack Compose (Material 3 Expressive, Roboto Flex) · Firebase Auth, Firestore and
+Cloud Messaging · WorkManager · AlarmManager · DataStore · a Cloudflare Worker (TypeScript).
 
 ## How it works
 
@@ -57,8 +75,8 @@ Cloudflare account.
 ### 1. Open the project
 
 1. Clone the repo, then in Android Studio choose **File → Open** and pick the `bear-in-mind` folder.
-2. If Android Studio asks you to **select a Gradle JVM**, choose **JVM 21**. The project's Gradle
-   version (8.11.1) doesn't run on Java 25.
+2. The project uses Gradle 9.6 and Android Gradle Plugin 9.4. Android Studio's bundled JDK works, so
+   keep the default if it asks which **Gradle JVM** to use.
 3. If you're publishing your own version, change `applicationId` in `app/build.gradle.kts` to your own
    (e.g. `com.yourname.bearinmind`). Leave `namespace` as it is, because it has to match the code's package.
 
@@ -148,7 +166,6 @@ phone within seconds. Watch requests live with `npx wrangler tail`.
 
 | Problem | Fix |
 |---|---|
-| **"Please select Gradle JVM… incompatible with Gradle JVM version 25"** | Choose **Use JVM 21**. |
 | **You pick a Google account and nothing happens** | Firebase doesn't have your SHA-1. Add it under **Project settings → Your apps → Add fingerprint**, download `google-services.json` again, and rebuild. |
 | **"Developer console is not set up correctly"** | Same as above, or `google-services.json` was downloaded before Google sign-in was enabled. |
 | **"No matching client found for package name"** | `applicationId` in `app/build.gradle.kts` doesn't match the package registered in Firebase. |
@@ -174,14 +191,17 @@ app/src/main/java/com/example/bearinmind/
 ├── BearInMindApp.kt             Application + hand-rolled dependency container (Graph)
 ├── MainActivity.kt
 ├── data/
-│   ├── Models.kt                Reminder, Profile, Friend
-│   └── BearInMindRepository.kt  All Firestore/Auth/FCM code + calls to the Worker
+│   ├── Models.kt                Reminder, Profile, Friend, FriendsState
+│   ├── BearInMindRepository.kt  All Firestore/Auth/FCM code + calls to the Worker
+│   └── SettingsRepository.kt    Colours and Appearance settings (DataStore)
 ├── alarms/
 │   ├── ReminderScheduler.kt     Keeps this phone's scheduled notifications in line with Firestore
 │   ├── Notifications.kt         Notification channel + reminder notification with a "Done" button
 │   └── Receivers.kt             Reminder due / "Done" tapped
 ├── sync/Sync.kt                 WorkManager sync, FCM service, boot receiver
-└── ui/                          Compose screens + MainViewModel
+└── ui/                          Compose screens (Reminders, Editor, Friends, Settings) + MainViewModel
+    ├── Components.kt            Shared Expressive pieces: polygon shapes, avatars, tonal buttons
+    └── theme/                   Colours, Roboto Flex type, shapes, MaterialExpressiveTheme
 firebase/firestore.rules         Security rules
 worker/src/index.ts              Cloudflare Worker
 ```
