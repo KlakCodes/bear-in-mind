@@ -4,31 +4,28 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -36,6 +33,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private const val NEW_REMINDER = ""
+private const val TAB_REMINDERS = 0
+private const val TAB_FRIENDS = 1
+private const val TAB_SETTINGS = 2
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,10 +45,9 @@ fun HomeScreen(vm: MainViewModel, myUid: String, snackbar: SnackbarHostState) {
     val friends by vm.friends.collectAsStateWithLifecycle()
     val profile by vm.profile.collectAsStateWithLifecycle()
 
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(TAB_REMINDERS) }
     // null = list showing; "" = new reminder; otherwise the ID of the reminder being edited.
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
-    var confirmSignOut by remember { mutableStateOf(false) }
 
     // Names for everyone you've ever been friends with, used for "Shared with ..." labels.
     val names = (friends.friends + friends.incoming + friends.outgoing).associate { it.uid to it.name }
@@ -78,26 +77,29 @@ fun HomeScreen(vm: MainViewModel, myUid: String, snackbar: SnackbarHostState) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (tab == 0) "Reminders" else "Friends") },
-                actions = {
-                    IconButton(onClick = { confirmSignOut = true }) {
-                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Sign out")
-                    }
-                },
-            )
+            // Settings has its own big title; the other tabs get theirs in the next redesign stage.
+            if (tab != TAB_SETTINGS) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            if (tab == TAB_REMINDERS) "Reminders" else "Friends",
+                            style = MaterialTheme.typography.headlineLarge,
+                        )
+                    },
+                )
+            }
         },
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(
-                    selected = tab == 0,
-                    onClick = { tab = 0 },
-                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                    selected = tab == TAB_REMINDERS,
+                    onClick = { tab = TAB_REMINDERS },
+                    icon = { Icon(Icons.Filled.Notifications, contentDescription = null) },
                     label = { Text("Reminders") },
                 )
                 NavigationBarItem(
-                    selected = tab == 1,
-                    onClick = { tab = 1 },
+                    selected = tab == TAB_FRIENDS,
+                    onClick = { tab = TAB_FRIENDS },
                     icon = {
                         BadgedBox(badge = {
                             if (friends.incoming.isNotEmpty()) Badge { Text("${friends.incoming.size}") }
@@ -107,52 +109,45 @@ fun HomeScreen(vm: MainViewModel, myUid: String, snackbar: SnackbarHostState) {
                     },
                     label = { Text("Friends") },
                 )
+                NavigationBarItem(
+                    selected = tab == TAB_SETTINGS,
+                    onClick = { tab = TAB_SETTINGS },
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                    label = { Text("Settings") },
+                )
             }
         },
         floatingActionButton = {
-            if (tab == 0) {
+            if (tab == TAB_REMINDERS) {
                 ExtendedFloatingActionButton(
                     onClick = { editingId = NEW_REMINDER },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("New reminder") },
+                    text = { Text("New reminder", style = MaterialTheme.typography.titleLarge) },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                 )
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Box(Modifier.padding(padding)) {
-            if (tab == 0) {
-                RemindersScreen(
+            when (tab) {
+                TAB_REMINDERS -> RemindersScreen(
                     reminders = reminders,
                     myUid = myUid,
                     names = names,
                     onToggleDone = { r -> vm.setDone(r.id, !r.done) },
                     onOpen = { r -> editingId = r.id },
                 )
-            } else {
-                FriendsScreen(
+                TAB_FRIENDS -> FriendsScreen(
                     profile = profile,
                     state = friends,
                     onAdd = vm::addFriend,
                     onAccept = vm::acceptFriend,
                     onRemove = vm::removeFriendship,
                 )
+                else -> SettingsScreen(profile = profile, onSignOut = { vm.signOut(activity) })
             }
         }
-    }
-
-    if (confirmSignOut) {
-        AlertDialog(
-            onDismissRequest = { confirmSignOut = false },
-            title = { Text("Sign out?") },
-            text = { Text("This phone will stop getting reminders until you sign in again.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmSignOut = false
-                    vm.signOut(activity)
-                }) { Text("Sign out") }
-            },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
-        )
     }
 }

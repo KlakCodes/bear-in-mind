@@ -55,6 +55,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+    // Stores the Colours and Appearance settings
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
 
     // Firebase: sign-in, database and push messages (all free on the Spark plan)
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
