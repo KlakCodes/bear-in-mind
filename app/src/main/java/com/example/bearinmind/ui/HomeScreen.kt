@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +24,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +41,6 @@ private const val TAB_REMINDERS = 0
 private const val TAB_FRIENDS = 1
 private const val TAB_SETTINGS = 2
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: MainViewModel, myUid: String, snackbar: SnackbarHostState) {
     val activity = LocalContext.current.findActivity()
@@ -82,12 +79,6 @@ fun HomeScreen(vm: MainViewModel, myUid: String, snackbar: SnackbarHostState) {
     }
 
     Scaffold(
-        topBar = {
-            // Reminders and Settings have their own big titles; Friends gets one in redesign stage 3.
-            if (tab == TAB_FRIENDS) {
-                TopAppBar(title = { Text("Friends", style = MaterialTheme.typography.headlineLarge) })
-            }
-        },
         bottomBar = {
             NavigationBar {
                 NavigationBarItem(
@@ -146,6 +137,7 @@ fun HomeScreen(vm: MainViewModel, myUid: String, snackbar: SnackbarHostState) {
                 TAB_FRIENDS -> FriendsScreen(
                     profile = profile,
                     state = friends,
+                    reminders = reminders,
                     onAdd = vm::addFriend,
                     onAccept = vm::acceptFriend,
                     onRemove = vm::removeFriendship,

@@ -102,7 +102,7 @@ in place of the tabs. There's no Navigation Compose yet; add it only if a stage 
   tiles. Use `AvatarPolygons` (`MaterialShapes`: Cookie9Sided, Clover4Leaf, Sunny…) for friend avatars and decoration.
 - Touch targets are at least 48dp. Give icon-only buttons a `contentDescription`. Selectable cards use `selectable(role = Role.RadioButton)`.
 
-## Redesign in progress
+## Redesign (complete)
 
 The mockup is at https://claude.ai/artifact/LXAU9sp4q3WVEF18i7FDXH (Reminders, New reminder, Friends and Settings, in light and dark).
 
@@ -110,7 +110,7 @@ The mockup is at https://claude.ai/artifact/LXAU9sp4q3WVEF18i7FDXH (Reminders, N
 - **Stage 2 (done): Reminders and New reminder.** Shared Expressive pieces (`DecorShape`, `TonalIconButton`, `PolygonAvatar`) live in `ui/Components.kt`. The Next up reminder isn't repeated in the sections (its card has a tick button), and sharing is capped at 4 friends in the editor.
   - *Reminders:* a greeting ("Good morning, <name>") above the big "Bear In Mind" title, with the bear (`R.drawable.ic_bear`) in a `MaterialShapes.Sunny` badge. Then a summary line ("2 today · 1 overdue"). Then a honey **"Next up" hero card** for the next reminder: a time-until label, the title, the day and time, and a "With Alex" chip if it's shared. Then Overdue (in error colour), Today and Coming up sections. Rows are `surfaceContainerLow` with a 24dp radius: a checkbox, the title, a subtitle (day, plus "From X" or "Shared with X"), and the time in primary on the right. "Show done (n)" sits at the bottom. The large brown "New reminder" FAB stays. Drop the top app bar.
   - *New reminder:* a back button in a tonal circle and the title. A big filled text field ("Remind me to…"). Quick-pick chips: "In 1 hour", "Tonight 19:00", "Tomorrow 09:00", "Sat 10:00", which set the date and time. Two big tappable cards: the date (tertiaryContainer) and the time (primaryContainer, large tabular figures), which open the existing date and time pickers. "Share with": friend tiles with polygon avatars that toggle sharing, only when creating a reminder, since members can't change afterwards. A full-width "Save reminder" pill at the bottom. Keep the existing behaviour: one friend is preselected by default, past times are blocked, and editing an existing reminder resets `done`.
-- **Stage 3 (next): Friends.** Drop its temporary top app bar in `HomeScreen.kt`. The friend code in a primaryContainer hero card with Share and Copy, an add-by-code field with a square add button, a Requests card (tertiaryContainer) with Accept and Decline, and "Your friends" rows with polygon avatars and a count of shared reminders.
+- **Stage 3 (done): Friends.** Sent requests are listed under "Your friends" as "Request sent · waiting"; each row's ⋮ menu removes the friend or cancels the request. The shared count is the friend's reminders that aren't done. The friend code in a primaryContainer hero card with Share and Copy, an add-by-code field with a square add button, a Requests card (tertiaryContainer) with Accept and Decline, and "Your friends" rows with polygon avatars and a count of shared reminders.
 
 Build each stage, run `assembleDebug` until it's clean, then let the owner test on his phone before committing.
 
