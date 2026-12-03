@@ -2,7 +2,12 @@ package com.example.bearinmind.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
@@ -30,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private const val NEW_REMINDER = ""
@@ -77,16 +83,9 @@ fun HomeScreen(vm: MainViewModel, myUid: String, snackbar: SnackbarHostState) {
 
     Scaffold(
         topBar = {
-            // Settings has its own big title; the other tabs get theirs in the next redesign stage.
-            if (tab != TAB_SETTINGS) {
-                TopAppBar(
-                    title = {
-                        Text(
-                            if (tab == TAB_REMINDERS) "Reminders" else "Friends",
-                            style = MaterialTheme.typography.headlineLarge,
-                        )
-                    },
-                )
+            // Reminders and Settings have their own big titles; Friends gets one in redesign stage 3.
+            if (tab == TAB_FRIENDS) {
+                TopAppBar(title = { Text("Friends", style = MaterialTheme.typography.headlineLarge) })
             }
         },
         bottomBar = {
@@ -121,11 +120,15 @@ fun HomeScreen(vm: MainViewModel, myUid: String, snackbar: SnackbarHostState) {
             if (tab == TAB_REMINDERS) {
                 ExtendedFloatingActionButton(
                     onClick = { editingId = NEW_REMINDER },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("New reminder", style = MaterialTheme.typography.titleLarge) },
+                    modifier = Modifier.height(64.dp),
+                    shape = RoundedCornerShape(22.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                )
+                ) {
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text("New reminder", style = MaterialTheme.typography.titleLarge)
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
@@ -135,6 +138,7 @@ fun HomeScreen(vm: MainViewModel, myUid: String, snackbar: SnackbarHostState) {
                 TAB_REMINDERS -> RemindersScreen(
                     reminders = reminders,
                     myUid = myUid,
+                    myName = profile?.name,
                     names = names,
                     onToggleDone = { r -> vm.setDone(r.id, !r.done) },
                     onOpen = { r -> editingId = r.id },
