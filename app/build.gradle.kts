@@ -14,8 +14,8 @@ android {
         applicationId = "com.klakcodes.bearinmind"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-alpha"
+        versionCode = 3
+        versionName = "0.3.0-alpha"
 
         val notifyUrl = (project.findProperty("bearinmind.notifyUrl") as String?)?.trim().orEmpty()
         buildConfigField("String", "NOTIFY_URL", "\"$notifyUrl\"")
@@ -52,6 +52,9 @@ dependencies {
 
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.activity:activity-compose:1.13.0")
+    // Firebase Auth puts Fragment 1.1.0 on the compile classpath, which fails release lint for
+    // registerForActivityResult. 1.5.7 is what play-services-auth already uses at runtime, so nothing changes on the phone.
+    implementation("androidx.fragment:fragment:1.5.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")

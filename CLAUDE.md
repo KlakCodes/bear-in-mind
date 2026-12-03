@@ -43,7 +43,7 @@ Worker (`worker/`, TypeScript): `npm install`, `npx tsc --noEmit`, `npx wrangler
 - `applicationId = "com.klakcodes.bearinmind"`. Firebase and installed phones depend on it.
 - `namespace = "com.example.bearinmind"` must match the Kotlin package. Leave it alone unless asked to rename the package.
 - The release build is signed with the **debug key** on purpose: its SHA-1 is registered in Firebase, so Google sign-in works for APKs shared through GitHub Releases. Don't add a new signing config without the owner adding that key's SHA-1 in Firebase.
-- Bump `versionCode` and `versionName` for every APK that gets released (currently 2 / `0.2.0-alpha`).
+- Bump `versionCode` and `versionName` for every APK that gets released (currently 3 / `0.3.0-alpha`).
 
 ## Architecture
 
